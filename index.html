@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #000;
+        }
+        video {
+            width: 100vw;
+            height: 100vh;
+            object-fit: contain;
+            display: block;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <video id="bg-video" src="video.mp4" autoplay loop playsinline preload="auto"></video>
+
+    <script>
+        const video = document.getElementById('bg-video');
+
+        function restartVideo() {
+            video.currentTime = 0;
+            const playPromise = video.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => {
+                    video.muted = true;
+                    video.play().catch(() => {});
+                });
+            }
+        }
+
+        // Жёсткий перезапуск по окончании ролика
+        video.addEventListener('ended', restartVideo);
+
+        // На случай если браузер дошёл до самого конца, но 'ended' не сработал
+        video.addEventListener('timeupdate', () => {
+            if (video.duration > 0 && video.currentTime >= video.duration - 0.05 && !video.seeking) {
+                restartVideo();
+            }
+        });
+
+        // Попытка автозапуска со звуком, с откатом на muted
+        video.play().catch(() => {
+            video.muted = true;
+            video.play().catch(() => {});
+
+            const unlock = () => {
+                video.muted = false;
+                video.play().catch(() => {});
+                document.removeEventListener('click', unlock);
+                document.removeEventListener('keydown', unlock);
+                document.removeEventListener('touchstart', unlock);
+            };
+
+            document.addEventListener('click', unlock);
+            document.addEventListener('keydown', unlock);
+            document.addEventListener('touchstart', unlock);
+        });
+    </script>
+
+</body>
+</html>
